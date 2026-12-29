@@ -1,0 +1,1950 @@
+# Superposition Chess Rules and Mechanics
+
+---
+
+## You
+
+superposition chess, captures are not immediate, instead both pieces are now on the same square and must get supported by other pieces so they can win the battle and take over the square
+
+---
+
+## AI Studio
+
+This is an awesome concept—it flips chess from a game of instant tactical trades into a **spatial tug-of-war** where logistics, supply lines, and cutting off reinforcements matter just as much as piece placement.
+
+Calling contested squares **Superpositions** gives it a great thematic hook, too. If you want to playtest this on a real board right away (just stand the two battling pieces side-by-side or tilted on the square), here is how to turn the pitch into a tight, playable ruleset—along with the key edge cases that make or break the variant.
+
+---
+
+### Core Rules (Suggested Default)
+
+1. **Initiating a Battle**
+   Instead of capturing immediately, moving a piece onto an enemy-occupied square puts both pieces in **Superposition** on that square. *(Limit: 1 White piece vs. 1 Black piece per square—additional pieces must help from outside.)*
+2. **Lockdown & Blocking**
+   - Pieces in superposition are **locked**—they cannot move or retreat until the battle resolves.
+   - Contested squares **block** sliding pieces (rooks, bishops, queens) from passing through, though those sliders still project support *onto* the contested square itself.
+   - **Locked pieces do not attack or defend other squares.** *(This creates the coolest emergent mechanic in the game: if your opponent is winning a battle on `e5` because of a knight on `c6`, you can jump onto `c6` to tangle up that knight—silencing its support and turning the tide on `e5`!)*
+3. **Counting Support**
+   A friendly piece supports a contested square if it could legally capture onto that square on its next move (pawns still only support diagonally, kings support adjacent squares, etc.). X-rays don't count unless a blocking piece leaves.
+
+---
+
+### The Crucial Design Dial: How Do Battles Collapse?
+
+There are three really different ways to decide *when* the losing piece gets removed, and each gives the game a distinct feel:
+
+* **Option A: "Collapse as a Move" (Closest to classic chess tempo)**
+  Instead of moving a piece on your turn, you may spend your turn to **collapse** any contested square where **`Your Support > Enemy Support`** (or `0 vs 0` if you were the one who initiated the battle).
+  * *Why it's great:* No one ever gets a "free" double-move. If you blunder a piece into a defended square (`0 vs 1`), your opponent still has to spend a turn to finish it off—and if you spark *two* battles at once, they can only resolve one per turn.
+  * *Quirk:* Taking a completely hanging pawn takes 2 moves unless you pair this with Option C.
+
+* **Option B: Automatic at Start of Your Turn (Fast & ruthless)**
+  At the very start of your turn, you automatically win every contested square where **`Your Support > Enemy Support`** (or `0 vs 0` if you initiated it)—and *still* get to make your normal move.
+  * *Why it's great:* Zero wasted turns dragging out obvious wins. Every attack creates an urgent *"defend this right now or lose it next turn"* threat.
+  * *Quirk:* Jumping onto a defended square without backup is punished twice as hard—your opponent deletes your piece automatically *and* still gets a full move.
+
+* **Option C: Overwhelming Force Auto-Collapse (+2 Margin)**
+  Combine Option A with an instant-win rule: anytime a side hits **+2 net support** (e.g., 2 vs 0, or 3 vs 1), the wavefunction collapses *immediately* for free, even on the turn the supporting piece moves in.
+  * *Why it's great:* It rewards coordinating real attacks, speeds up capturing undefended pieces if you bring backup, and keeps scrappy `1 vs 1` or `2 vs 1` standoffs dramatic.
+
+---
+
+### Edge Cases to Lock Down
+
+* **Kings & Checkmate:** Instead of traditional checkmate where the game stops before the king is taken, moving onto the enemy King starts a **King Battle**. You win the game when the enemy King loses its battle. This unlocks wild defensive play—if someone rushes your King, you can save it by piling defenders on the King's square *or* jumping onto the attacker's supporters to starve the siege. *(Note: Castling can't happen if the King or Rook is contested, or across a contested square.)*
+* **Piece Weight vs. Simple Count:**
+  * *Simple Count (+1 per piece)* is fastest to calculate mentally, though it allows a pawn to lock down a Queen temporarily if both sides keep piling on support.
+  * *Value-Weighted Strength* (e.g., each piece brings its own point value + the value of supporters) makes a Queen much harder to stall with just a pawn—though it takes slightly more mental math per turn.
+* **Pawns:** Pawns still only *initiate* battles diagonally (not straight ahead). If a pawn wins a battle on the back rank, it promotes immediately.
+
+---
+
+### Why This Would Play So Differently From Normal Chess
+* **Distraction Pins:** A chain of battles across the board can trigger domino collapses—winning one skirmish suddenly unblocks a bishop's diagonal, tipping a second battle across the board into auto-collapse.
+* **Traditional Forks Get Nerfed (Mostly):** Attacking two undefended pieces at once is still strong, because they can only fight back in one spot—unless they immediately threaten *your* forking piece's support.
+* **Endgames Turn Into Sieges:** Dragging a lone King down becomes a real coordinated encirclement instead of a quick mating net.
+
+Which resolution style sounds closest to the game in your head—spending a turn to collapse battles, automatic start-of-turn wins, or the +2 overwhelming-force threshold? And were you picturing equal combat weight (`+1` per piece) or piece-value math?
+
+---
+
+## You
+
+make a .htm prototype, the icon for contested space should just be something that is equally black and white since it no longer matters what the actual piece is (until it gets resolved, and then it just goes back to the regular icon of that piece)
+
+---
+
+## AI Studio
+
+Save this code as `superposition-chess.htm` and open it in any browser (works completely offline, zero external dependencies).
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Superposition Chess</title>
+<style>
+  :root {
+    --bg: #0f1216;
+    --panel: #171b21;
+    --panel-2: #1f252d;
+    --border: #2c3440;
+    --text: #eef1f5;
+    --muted: #93a0b0;
+    --light-sq: #eae4d7;
+    --dark-sq: #82909d;
+    --accent: #38bdf8;
+    --amber: #fb923c;
+    --win: #10b981;
+    --danger: #f43f5e;
+    --sel: rgba(56, 189, 248, 0.42);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(circle at 20% 10%, #19202a 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 1060px;
+    display: grid;
+    grid-template-columns: minmax(300px, 640px) minmax(290px, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+
+  @media (max-width: 860px) {
+    .app {
+      grid-template-columns: 1fr;
+      max-width: 600px;
+    }
+  }
+
+  /* Board Wrapper */
+  .board-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  }
+
+  .board-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: 10px;
+    overflow: hidden;
+    user-select: none;
+    box-shadow: 0 0 0 2px #2b333d;
+  }
+
+  .board {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    grid-template-rows: repeat(8, 1fr);
+    width: 100%;
+    height: 100%;
+  }
+
+  #overlay-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 6;
+  }
+
+  .sq {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: box-shadow 0.12s ease;
+  }
+
+  .sq.light { background: var(--light-sq); color: #566370; }
+  .sq.dark  { background: var(--dark-sq); color: #dce3ea; }
+
+  .sq.last-move::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgba(250, 204, 21, 0.24);
+    pointer-events: none;
+  }
+
+  .sq.selected::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--sel);
+    pointer-events: none;
+  }
+
+  .sq.supporter-w::after {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    border-radius: 6px;
+    box-shadow: inset 0 0 0 3.5px rgba(56, 189, 248, 0.95);
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  .sq.supporter-b::after {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    border-radius: 6px;
+    box-shadow: inset 0 0 0 3.5px rgba(251, 146, 60, 0.95);
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  .sq.battle-pinned {
+    box-shadow: inset 0 0 0 3px #f8fafc;
+  }
+
+  .sq.winnable {
+    animation: winnablePulse 1.5s ease-in-out infinite;
+  }
+
+  @keyframes winnablePulse {
+    0%, 100% { box-shadow: inset 0 0 0 3px rgba(16, 185, 129, 0.72), inset 0 0 18px rgba(16, 185, 129, 0.28); }
+    50%      { box-shadow: inset 0 0 0 4.5px rgba(16, 185, 129, 1), inset 0 0 26px rgba(16, 185, 129, 0.52); }
+  }
+
+  .sq.flash-collapse {
+    animation: collapseFlash 0.55s ease-out;
+  }
+
+  @keyframes collapseFlash {
+    0%   { background-color: #34d399; }
+    100% { }
+  }
+
+  .sq.flash-battle {
+    animation: battleFlash 0.45s ease-out;
+  }
+
+  @keyframes battleFlash {
+    0%   { filter: brightness(1.38); }
+    100% { filter: brightness(1); }
+  }
+
+  .coord-rank, .coord-file {
+    position: absolute;
+    font-size: 10px;
+    font-weight: 700;
+    opacity: 0.72;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .coord-rank { top: 3px; left: 4px; }
+  .coord-file { bottom: 2px; right: 4px; }
+
+  .piece-svg, .battle-svg {
+    width: 82%;
+    height: 82%;
+    position: relative;
+    z-index: 3;
+    pointer-events: none;
+    transition: transform 0.1s ease;
+  }
+
+  .sq:hover .piece-svg, .sq:hover .battle-svg {
+    transform: scale(1.05);
+  }
+
+  .battle-svg {
+    width: 72%;
+    height: 72%;
+    filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.32));
+  }
+
+  /* Support numeric pips at bottom of contested square */
+  .support-pips {
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    bottom: 3px;
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  .pip {
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 17px;
+    text-align: center;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  }
+
+  .pip-w {
+    background: #ffffff;
+    color: #0f172a;
+    border: 1.5px solid #475569;
+  }
+
+  .pip-b {
+    background: #111111;
+    color: #ffffff;
+    border: 1.5px solid #cbd5e1;
+  }
+
+  .pip-lead {
+    transform: scale(1.1);
+  }
+
+  /* Move hints */
+  .move-dot {
+    width: 28%;
+    height: 28%;
+    border-radius: 50%;
+    background: rgba(15, 23, 42, 0.34);
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  .capture-ring {
+    position: absolute;
+    inset: 6%;
+    border-radius: 50%;
+    border: 5px solid rgba(244, 63, 94, 0.68);
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  .support-gain-tag {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #0ea5e9;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 900;
+    line-height: 15px;
+    text-align: center;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+    z-index: 5;
+    pointer-events: none;
+  }
+
+  /* Promotion Modal */
+  .promo-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(10, 14, 20, 0.72);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+  }
+  .promo-overlay.open { display: flex; }
+
+  .promo-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    text-align: center;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
+  }
+  .promo-box h3 {
+    margin: 0 0 12px;
+    font-size: 14px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .promo-grid {
+    display: flex;
+    gap: 10px;
+  }
+  .promo-btn {
+    width: 62px;
+    height: 62px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--light-sq);
+    cursor: pointer;
+    padding: 6px;
+    transition: transform 0.1s ease, border-color 0.1s ease;
+  }
+  .promo-btn:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent);
+  }
+
+  /* Sidebar */
+  .sidebar {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  }
+
+  .header h1 {
+    margin: 0;
+    font-size: 19px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+
+  .header h1 svg {
+    width: 24px;
+    height: 24px;
+    flex: none;
+  }
+
+  .subtitle {
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  .status-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+
+  .turn-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 14px;
+  }
+
+  .turn-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid #64748b;
+  }
+  .turn-dot.w { background: #ffffff; }
+  .turn-dot.b { background: #111111; border-color: #cbd5e1; }
+
+  .alert-chip {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: rgba(244, 63, 94, 0.16);
+    color: #fda4af;
+    border: 1px solid rgba(244, 63, 94, 0.42);
+    display: none;
+  }
+  .alert-chip.show { display: inline-block; }
+  .alert-chip.win {
+    background: rgba(16, 185, 129, 0.18);
+    color: #6ee7b7;
+    border-color: rgba(16, 185, 129, 0.45);
+  }
+
+  /* Inspector Card */
+  .inspector {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 12px;
+    min-height: 78px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .insp-title {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .insp-body {
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--text);
+  }
+
+  .score-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+
+  .tug {
+    flex: 1;
+    height: 8px;
+    border-radius: 999px;
+    overflow: hidden;
+    display: flex;
+    background: #2b333d;
+    border: 1px solid #475569;
+  }
+  .tug-w { background: #f8fafc; transition: width 0.2s ease; }
+  .tug-b { background: #111111; transition: width 0.2s ease; }
+
+  .collapse-btn {
+    margin-top: 2px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(16, 185, 129, 0.55);
+    background: rgba(16, 185, 129, 0.16);
+    color: #6ee7b7;
+    font-weight: 700;
+    font-size: 12.5px;
+    cursor: pointer;
+    transition: background 0.12s ease;
+  }
+  .collapse-btn:hover { background: rgba(16, 185, 129, 0.28); }
+
+  /* Controls */
+  .ctrl-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .ctrl-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+
+  .seg {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    background: #101419;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 3px;
+    gap: 3px;
+  }
+
+  .seg button {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 6px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+
+  .seg button.active {
+    background: var(--panel-2);
+    color: var(--text);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  }
+
+  .rule-hint {
+    font-size: 11.5px;
+    color: var(--muted);
+    line-height: 1.38;
+  }
+
+  .toggles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .toggles label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+
+  .actions {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .btn {
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.12s ease, background 0.12s ease;
+  }
+  .btn:hover:not(:disabled) { border-color: #4b5a6d; background: #262e39; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* Log */
+  .log-box {
+    background: #101419;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    height: 140px;
+    overflow-y: auto;
+    font-size: 12px;
+    line-height: 1.5;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  .log-entry {
+    color: #cbd5e1;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    padding: 2px 0;
+  }
+  .log-entry.battle { color: #f8fafc; font-weight: 600; }
+  .log-entry.collapse { color: #6ee7b7; }
+  .log-entry.win { color: #fde047; font-weight: 700; }
+
+  details.rules {
+    font-size: 12px;
+    color: var(--muted);
+    background: #13171d;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 11px;
+  }
+  details.rules summary {
+    cursor: pointer;
+    font-weight: 700;
+    color: #cbd5e1;
+  }
+  details.rules ul {
+    margin: 8px 0 2px;
+    padding-left: 16px;
+    line-height: 1.48;
+  }
+  details.rules li { margin-bottom: 4px; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="board-card">
+    <div class="board-wrap">
+      <div class="board" id="board"></div>
+      <svg id="overlay-svg" viewBox="0 0 800 800" preserveAspectRatio="none"></svg>
+      <div class="promo-overlay" id="promo-overlay">
+        <div class="promo-box">
+          <h3>Promote Pawn</h3>
+          <div class="promo-grid" id="promo-grid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sidebar">
+    <div class="header">
+      <h1>
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="44" fill="#ffffff"/>
+          <path d="M50,6 A44,44 0 0,1 50,94 A22,22 0 0,1 50,50 A22,22 0 0,0 50,6 Z" fill="#111111"/>
+          <circle cx="50" cy="28" r="6" fill="#111111"/>
+          <circle cx="50" cy="72" r="6" fill="#ffffff"/>
+          <circle cx="50" cy="50" r="44" fill="none" stroke="#64748b" stroke-width="4"/>
+        </svg>
+        Superposition Chess
+      </h1>
+      <p class="subtitle">Captures lock both pieces in balance until outside support collapses the square.</p>
+    </div>
+
+    <div class="status-banner">
+      <div class="turn-pill">
+        <span class="turn-dot w" id="turn-dot"></span>
+        <span id="turn-text">White to move</span>
+      </div>
+      <span class="alert-chip" id="alert-chip">King in battle</span>
+    </div>
+
+    <div class="inspector" id="inspector">
+      <div class="insp-title">
+        <span id="insp-title-text">Inspector</span>
+        <span id="insp-badge"></span>
+      </div>
+      <div class="insp-body" id="insp-body">
+        Hover or click a contested square to trace its supporting pieces.
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <span class="ctrl-label">Collapse Rule</span>
+      <div class="seg" id="mode-seg">
+        <button data-mode="manual" class="active">Manual</button>
+        <button data-mode="auto">Auto Start</button>
+        <button data-mode="threshold">+2 Instant</button>
+      </div>
+      <div class="rule-hint" id="rule-hint"></div>
+    </div>
+
+    <div class="ctrl-group">
+      <span class="ctrl-label">Opponent</span>
+      <div class="seg" id="opp-seg">
+        <button data-opp="pvp" class="active">2 Players</button>
+        <button data-opp="ai">vs AI (Black)</button>
+      </div>
+    </div>
+
+    <div class="toggles">
+      <label><input type="checkbox" id="opt-lines" checked> Support lines</label>
+      <label><input type="checkbox" id="opt-pips" checked> Support counts</label>
+    </div>
+
+    <div class="actions">
+      <button class="btn" id="btn-undo" disabled>Undo</button>
+      <button class="btn" id="btn-flip">Flip</button>
+      <button class="btn" id="btn-reset">New Game</button>
+    </div>
+
+    <div class="ctrl-group">
+      <span class="ctrl-label">Battle &amp; Move Log</span>
+      <div class="log-box" id="log-box"></div>
+    </div>
+
+    <details class="rules">
+      <summary>Quick Rules</summary>
+      <ul>
+        <li>Moving onto an enemy piece starts a <strong>Superposition</strong> (the 50/50 icon). Neither piece matters visually until it resolves.</li>
+        <li>Locked pieces <strong>cannot move</strong> and <strong>do not project support</strong> to other squares. Contested squares block sliding rays.</li>
+        <li><strong>Support</strong> counts friendly uncontested pieces outside the square that could legally capture onto it (+1 each).</li>
+        <li><strong>Winning a square:</strong> strictly more supporters wins. On a <strong>0 vs 0</strong> tie, the side that <em>initiated</em> the battle wins.</li>
+        <li><strong>Victory:</strong> Win a battle containing the enemy King to claim the game. (Traditional check does not restrict moves.)</li>
+      </ul>
+    </details>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const FILES = 'abcdefgh';
+  const PIECE_NAMES = { p: 'Pawn', n: 'Knight', b: 'Bishop', r: 'Rook', q: 'Queen', k: 'King' };
+  const PIECE_VALUES = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
+
+  const RULE_HINTS = {
+    manual: 'Spend your turn clicking a glowing green contested square where you lead (or initiated 0–0) to collapse it.',
+    auto: 'At the start of your turn, every contested square you lead (or initiated 0–0) collapses automatically before you move.',
+    threshold: 'Manual collapse works anytime you lead—plus reaching +2 net support collapses a battle immediately for free (with chain cascades!).'
+  };
+
+  /* -------------------------------------------------------------
+   * Crisp Inline SVG Icons
+   * ----------------------------------------------------------- */
+
+  // Geometrically exact 50% pure white / 50% pure black yin-yang icon
+  function battleSVG() {
+    return `
+      <svg class="battle-svg" viewBox="0 0 100 100" aria-label="Contested square">
+        <circle cx="50" cy="50" r="44" fill="#ffffff"/>
+        <path d="M50,6 A44,44 0 0,1 50,94 A22,22 0 0,1 50,50 A22,22 0 0,0 50,6 Z" fill="#111111"/>
+        <circle cx="50" cy="28" r="6" fill="#111111"/>
+        <circle cx="50" cy="72" r="6" fill="#ffffff"/>
+        <circle cx="50" cy="50" r="44" fill="none" stroke="#475569" stroke-width="3.4"/>
+      </svg>`;
+  }
+
+  // Clean classic chess piece SVGs (45x45 coordinate space)
+  function pieceSVG(color, type) {
+    const isW = color === 'w';
+    const fill = isW ? '#ffffff' : '#18181b';
+    const stroke = isW ? '#1e293b' : '#111111';
+    const detail = isW ? '#1e293b' : '#e2e8f0';
+    const sw = isW ? '1.8' : '1.4';
+
+    switch (type) {
+      case 'p':
+        return `<svg class="piece-svg" viewBox="0 0 45 45">
+          <path d="M22.5,9 C20.3,9 18.5,10.8 18.5,13 C18.5,14.5 19.3,15.8 20.5,16.5 C18.6,17.6 17.3,19.7 17.3,22 C17.3,24 18.3,25.8 19.8,27 C16.8,28.1 13,32.5 13,38.5 L32,38.5 C32,32.5 28.2,28.1 25.2,27 C26.7,25.8 27.7,24 27.7,22 C27.7,19.7 26.4,17.6 24.5,16.5 C25.7,15.8 26.5,14.5 26.5,13 C26.5,10.8 24.7,9 22.5,9 Z"
+                fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>
+          ${!isW ? `<path d="M16,35.5 L29,35.5" stroke="${detail}" stroke-width="1.2" opacity="0.55" stroke-linecap="round"/>` : ''}
+        </svg>`;
+
+      case 'r':
+        return `<svg class="piece-svg" viewBox="0 0 45 45">
+          <g fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9,39 L36,39 L36,36 L9,36 L9,39 Z"/>
+            <path d="M12,36 L12,32 L33,32 L33,36 L12,36 Z"/>
+            <path d="M14,29.5 L14,16.5 L31,16.5 L31,29.5 L14,29.5 Z"/>
+            <path d="M14,16.5 L11,14 L34,14 L31,16.5 L14,16.5 Z"/>
+            <path d="M11,14 L11,9 L15,9 L15,11 L20,11 L20,9 L25,9 L25,11 L30,11 L30,9 L34,9 L34,14 L11,14 Z"/>
+            <path d="M12,32 L14,29.5 L31,29.5 L33,32 L12,32 Z"/>
+          </g>
+          ${!isW ? `<g stroke="${detail}" stroke-width="1.2" opacity="0.7" stroke-linecap="round">
+            <path d="M13,35.5 L32,35.5"/><path d="M14.5,31.5 L30.5,31.5"/><path d="M15,29 L30,29"/><path d="M14.5,16.5 L30.5,16.5"/><path d="M12,14 L33,14"/>
+          </g>` : ''}
+        </svg>`;
+
+      case 'n':
+        return `<svg class="piece-svg" viewBox="0 0 45 45">
+          <path d="M22,10 C32.5,11 38.5,18 38,39 L15,39 C15,30 25,32.5 23,18"
+                fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M24,18 C24.38,20.91 18.45,25.37 16,27 C13,29 13.18,31.34 11,31 C9.958,30.06 12.41,27.96 11,28 C10,28 11.19,29.23 10,30 C9,30 5.997,31 6,26 C6,24 12,14 12,14 C12,14 13.89,12.1 14,10.5 C13.27,9.5 13.5,8.5 13.5,7.5 C14.5,6.5 16.5,10 16.5,10 L18.5,10 C18.5,10 19.28,8.01 21,7 C22,7 22,10 22,10"
+                fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="9.2" cy="25.5" r="0.9" fill="${detail}"/>
+          <path d="M15,15.5 A0.6,1.5 30 1,1 14.3,16.5 A0.6,1.5 30 1,1 15,15.5" fill="${detail}"/>
+          ${!isW ? `<path d="M24.5,10.6 C29.5,11.8 35.8,16.8 36.2,37" fill="none" stroke="${detail}" stroke-width="1.25" opacity="0.65" stroke-linecap="round"/>` : ''}
+        </svg>`;
+
+      case 'b':
+        return `<svg class="piece-svg" viewBox="0 0 45 45">
+          <g fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9,36 C12.39,35.03 19.11,36.43 22.5,34 C25.89,36.43 32.61,35.03 36,36 C36,36 37.65,36.54 39,38 C38.32,38.97 37.35,38.99 36,38.5 C32.61,37.53 25.89,38.96 22.5,37.5 C19.11,38.96 12.39,37.53 9,38.5 C7.646,38.99 6.677,38.97 6,38 C7.354,36.06 9,36 9,36 Z"/>
+            <path d="M15,32 C17.5,34.5 27.5,34.5 30,32 C30.5,30.5 30,30 30,30 C30,27.5 27.5,26 27.5,26 C33,24.5 33.5,14.5 22.5,10.5 C11.5,14.5 12,24.5 17.5,26 C17.5,26 15,27.5 15,30 C15,30 14.5,30.5 15,32 Z"/>
+            <circle cx="22.5" cy="8" r="2.5"/>
+          </g>
+          <path d="M17.5,26 L27.5,26 M15,30 L30,30 M22.5,15.5 L22.5,20.5 M20,18 L25,18"
+                fill="none" stroke="${detail}" stroke-width="${isW ? 1.5 : 1.4}" stroke-linecap="round"/>
+        </svg>`;
+
+      case 'q':
+        return `<svg class="piece-svg" viewBox="0 0 45 45">
+          <g fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="6" cy="12" r="2"/>
+            <circle cx="14" cy="9" r="2"/>
+            <circle cx="22.5" cy="8" r="2"/>
+            <circle cx="31" cy="9" r="2"/>
+            <circle cx="39" cy="12" r="2"/>
+            <path d="M9,26 C17.5,24.5 30,24.5 36,26 L38.5,13.5 L31,25 L30.7,10.9 L25.5,24.5 L22.5,10 L19.5,24.5 L14.3,10.9 L14,25 L6.5,13.5 L9,26 Z"/>
+            <path d="M9,26 C9,28 10.5,28 11.5,30 C12.5,31.5 12.5,31 12,33.5 C10.5,34.5 11,36 11,36 C9.5,37.5 11,38.5 11,38.5 C17.5,39.5 27.5,39.5 34,38.5 C34,38.5 35.5,37.5 34,36 C34,36 34.5,34.5 33,33.5 C32.5,31 32.5,31.5 33.5,30 C34.5,28 36,28 36,26 C27.5,24.5 17.5,24.5 9,26 Z"/>
+          </g>
+          <path d="M11.5,30 C15,29 30,29 33.5,30 M12,33.5 C18,32.5 27,32.5 33,33.5 M11,36 C17.5,35 27.5,35 34,36"
+                fill="none" stroke="${detail}" stroke-width="${isW ? 1.2 : 1.25}" stroke-linecap="round" opacity="${isW ? 0.85 : 0.72}"/>
+        </svg>`;
+
+      case 'k':
+        return `<svg class="piece-svg" viewBox="0 0 45 45">
+          <g fill="none" stroke="${isW ? '#1e293b' : '#e2e8f0'}" stroke-width="2" stroke-linecap="round">
+            <path d="M22.5,11.6 L22.5,6"/>
+            <path d="M20,8 L25,8"/>
+          </g>
+          <g fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22.5,25 C22.5,25 27,17.5 25.5,14.5 C25.5,14.5 24.5,12 22.5,12 C20.5,12 19.5,14.5 19.5,14.5 C18,17.5 22.5,25 22.5,25"/>
+            <path d="M11.5,37 C17,40.5 27,40.5 32.5,37 L32.5,30 C32.5,30 41.5,25.5 38.5,19.5 C34.5,13 25,16 22.5,23.5 L22.5,27 L22.5,23.5 C19,16 9.5,13 6.5,19.5 C3.5,25.5 11.5,29.5 11.5,29.5 L11.5,37 Z"/>
+          </g>
+          <path d="M11.5,30 C17,27 27,27 32.5,30 M11.5,33.5 C17,30.5 27,30.5 32.5,33.5 M11.5,37 C17,34 27,34 32.5,37"
+                fill="none" stroke="${detail}" stroke-width="${isW ? 1.3 : 1.3}" stroke-linecap="round" opacity="${isW ? 0.8 : 0.72}"/>
+        </svg>`;
+    }
+    return '';
+  }
+
+  /* -------------------------------------------------------------
+   * Game State
+   * ----------------------------------------------------------- */
+
+  let state = null;
+  let history = [];
+  let mode = 'manual';      // 'manual' | 'auto' | 'threshold'
+  let vsAI = false;
+  let flipped = false;
+  let showLines = true;
+  let showPips = true;
+
+  let selected = null;       // {r, c}
+  let legalMoves = [];       // array of move objects
+  let hovered = null;        // {r, c}
+  let pinnedBattle = null;   // {r, c}
+  let pendingPromo = null;   // {r, c, color, logPrefix}
+  let aiTimer = null;
+  let flashMap = new Map();  // "r,c" -> 'collapse' | 'battle'
+
+  function createInitialState() {
+    const board = Array.from({ length: 8 }, () => Array(8).fill(null));
+    const back = ['r', 'n', 'b', 'q', 'k', 'b', 'n', 'r'];
+    for (let c = 0; c < 8; c++) {
+      board[0][c] = { kind: 'piece', color: 'b', type: back[c], hasMoved: false };
+      board[1][c] = { kind: 'piece', color: 'b', type: 'p', hasMoved: false };
+      board[6][c] = { kind: 'piece', color: 'w', type: 'p', hasMoved: false };
+      board[7][c] = { kind: 'piece', color: 'w', type: back[c], hasMoved: false };
+    }
+    return {
+      board,
+      turn: 'w',
+      enPassant: null, // {r, c, pawnR, pawnC}
+      lastMove: null,  // {from:{r,c}, to:{r,c}}
+      gameOver: null,  // {winner: 'w'|'b'|'draw', reason: string}
+      log: [{ text: 'Game started — White to move.', cls: '' }],
+      fullMove: 1
+    };
+  }
+
+  function cloneState(s) {
+    return JSON.parse(JSON.stringify(s));
+  }
+
+  function other(color) { return color === 'w' ? 'b' : 'w'; }
+  function sqName(r, c) { return FILES[c] + (8 - r); }
+  function inBounds(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }
+  function key(r, c) { return r + ',' + c; }
+
+  /* -------------------------------------------------------------
+   * Superposition Support & Attack Logic
+   * ----------------------------------------------------------- */
+
+  function isPathClear(board, r1, c1, r2, c2) {
+    const dr = Math.sign(r2 - r1);
+    const dc = Math.sign(c2 - c1);
+    let r = r1 + dr, c = c1 + dc;
+    while (r !== r2 || c !== c2) {
+      if (board[r][c] !== null) return false; // pieces AND battles block rays
+      r += dr;
+      c += dc;
+    }
+    return true;
+  }
+
+  function doesPieceAttackSquare(board, r, c, tr, tc) {
+    const cell = board[r][c];
+    if (!cell || cell.kind !== 'piece') return false;
+    if (r === tr && c === tc) return false;
+    const dr = tr - r, dc = tc - c;
+    const adr = Math.abs(dr), adc = Math.abs(dc);
+
+    switch (cell.type) {
+      case 'p': {
+        const dir = cell.color === 'w' ? -1 : 1;
+        return dr === dir && adc === 1;
+      }
+      case 'n':
+        return (adr === 1 && adc === 2) || (adr === 2 && adc === 1);
+      case 'b':
+        return adr === adc && isPathClear(board, r, c, tr, tc);
+      case 'r':
+        return (dr === 0 || dc === 0) && isPathClear(board, r, c, tr, tc);
+      case 'q':
+        return (adr === adc || dr === 0 || dc === 0) && isPathClear(board, r, c, tr, tc);
+      case 'k':
+        return adr <= 1 && adc <= 1;
+    }
+    return false;
+  }
+
+  function getSupport(board, br, bc) {
+    const res = { w: 0, b: 0, wPieces: [], bPieces: [] };
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const cell = board[r][c];
+        if (!cell || cell.kind !== 'piece') continue;
+        if (doesPieceAttackSquare(board, r, c, br, bc)) {
+          if (cell.color === 'w') { res.w++; res.wPieces.push({ r, c, type: cell.type }); }
+          else { res.b++; res.bPieces.push({ r, c, type: cell.type }); }
+        }
+      }
+    }
+    return res;
+  }
+
+  // Can `color` collapse battle at (br, bc) by lead or 0-0 initiation?
+  function canCollapse(board, br, bc, color) {
+    const cell = board[br][bc];
+    if (!cell || cell.kind !== 'battle') return false;
+    const supp = getSupport(board, br, bc);
+    const mine = supp[color];
+    const theirs = supp[other(color)];
+    return mine > theirs || (mine === 0 && theirs === 0 && cell.initiator === color);
+  }
+
+  function getBattleStatus(board, br, bc) {
+    const cell = board[br][bc];
+    const supp = getSupport(board, br, bc);
+    let leader = null;
+    if (supp.w > supp.b) leader = 'w';
+    else if (supp.b > supp.w) leader = 'b';
+    else if (supp.w === 0 && supp.b === 0) leader = cell.initiator;
+    return { supp, leader, diff: Math.abs(supp.w - supp.b), initiator: cell.initiator };
+  }
+
+  /* -------------------------------------------------------------
+   * Legal Moves Generator
+   * ----------------------------------------------------------- */
+
+  function getPieceMoves(s, r, c) {
+    const board = s.board;
+    const cell = board[r][c];
+    if (!cell || cell.kind !== 'piece') return [];
+    const color = cell.color;
+    const enemy = other(color);
+    const moves = [];
+
+    if (cell.type === 'p') {
+      const dir = color === 'w' ? -1 : 1;
+      const startRow = color === 'w' ? 6 : 1;
+      const r1 = r + dir;
+      if (inBounds(r1, c) && board[r1][c] === null) {
+        moves.push({ fr: r, fc: c, tr: r1, tc: c, kind: 'move' });
+        const r2 = r + 2 * dir;
+        if (r === startRow && inBounds(r2, c) && board[r2][c] === null) {
+          moves.push({ fr: r, fc: c, tr: r2, tc: c, kind: 'move', doublePush: true });
+        }
+      }
+      for (const dc of [-1, 1]) {
+        const tc = c + dc;
+        if (!inBounds(r1, tc)) continue;
+        const target = board[r1][tc];
+        if (target && target.kind === 'piece' && target.color === enemy) {
+          moves.push({ fr: r, fc: c, tr: r1, tc, kind: 'battle' });
+        } else if (
+          target === null &&
+          s.enPassant &&
+          s.enPassant.r === r1 &&
+          s.enPassant.c === tc
+        ) {
+          const epPawn = board[s.enPassant.pawnR][s.enPassant.pawnC];
+          if (epPawn && epPawn.kind === 'piece' && epPawn.color === enemy && epPawn.type === 'p') {
+            moves.push({ fr: r, fc: c, tr: r1, tc, kind: 'enpassant', epR: s.enPassant.pawnR, epC: s.enPassant.pawnC });
+          }
+        }
+      }
+    } else if (cell.type === 'n') {
+      const jumps = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+      for (const [dr, dc] of jumps) {
+        const tr = r + dr, tc = c + dc;
+        if (!inBounds(tr, tc)) continue;
+        const t = board[tr][tc];
+        if (t === null) moves.push({ fr: r, fc: c, tr, tc, kind: 'move' });
+        else if (t.kind === 'piece' && t.color === enemy) moves.push({ fr: r, fc: c, tr, tc, kind: 'battle' });
+      }
+    } else if (cell.type === 'b' || cell.type === 'r' || cell.type === 'q') {
+      const dirs = [];
+      if (cell.type === 'b' || cell.type === 'q') dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+      if (cell.type === 'r' || cell.type === 'q') dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+      for (const [dr, dc] of dirs) {
+        let tr = r + dr, tc = c + dc;
+        while (inBounds(tr, tc)) {
+          const t = board[tr][tc];
+          if (t === null) {
+            moves.push({ fr: r, fc: c, tr, tc, kind: 'move' });
+          } else {
+            if (t.kind === 'piece' && t.color === enemy) {
+              moves.push({ fr: r, fc: c, tr, tc, kind: 'battle' });
+            }
+            break; // stop at friendly piece, enemy piece, or battle
+          }
+          tr += dr; tc += dc;
+        }
+      }
+    } else if (cell.type === 'k') {
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (dr === 0 && dc === 0) continue;
+          const tr = r + dr, tc = c + dc;
+          if (!inBounds(tr, tc)) continue;
+          const t = board[tr][tc];
+          if (t === null) moves.push({ fr: r, fc: c, tr, tc, kind: 'move' });
+          else if (t.kind === 'piece' && t.color === enemy) moves.push({ fr: r, fc: c, tr, tc, kind: 'battle' });
+        }
+      }
+      // Castling (unblocked, unmoved, king not in battle)
+      const homeRow = color === 'w' ? 7 : 0;
+      if (!cell.hasMoved && r === homeRow && c === 4) {
+        const kRook = board[homeRow][7];
+        if (kRook && kRook.kind === 'piece' && kRook.color === color && kRook.type === 'r' && !kRook.hasMoved) {
+          if (!board[homeRow][5] && !board[homeRow][6]) {
+            moves.push({ fr: r, fc: c, tr: homeRow, tc: 6, kind: 'castle', rf: 7, rt: 5 });
+          }
+        }
+        const qRook = board[homeRow][0];
+        if (qRook && qRook.kind === 'piece' && qRook.color === color && qRook.type === 'r' && !qRook.hasMoved) {
+          if (!board[homeRow][1] && !board[homeRow][2] && !board[homeRow][3]) {
+            moves.push({ fr: r, fc: c, tr: homeRow, tc: 2, kind: 'castle', rf: 0, rt: 3 });
+          }
+        }
+      }
+    }
+    return moves;
+  }
+
+  function doesMoveAddSupport(s, m) {
+    // Only highlight for non-battle moves that newly boost support for an active battle
+    const activeBattles = [];
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        if (s.board[r][c]?.kind === 'battle') activeBattles.push([r, c]);
+      }
+    }
+    if (activeBattles.length === 0) return false;
+    const color = s.board[m.fr][m.fc].color;
+    const before = activeBattles.map(([r, c]) => getSupport(s.board, r, c)[color]);
+    const sim = cloneState(s);
+    applyRawMove(sim, m, 'q', false);
+    for (let i = 0; i < activeBattles.length; i++) {
+      const [r, c] = activeBattles[i];
+      if (sim.board[r][c]?.kind === 'battle' && getSupport(sim.board, r, c)[color] > before[i]) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function isKingAlive(board, color) {
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const cell = board[r][c];
+        if (!cell) continue;
+        if (cell.kind === 'piece' && cell.color === color && cell.type === 'k') return true;
+        if (cell.kind === 'battle' && (color === 'w' ? cell.white.type : cell.black.type) === 'k') return true;
+      }
+    }
+    return false;
+  }
+
+  function isAnyKingInBattle(board) {
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const cell = board[r][c];
+        if (cell?.kind === 'battle' && (cell.white.type === 'k' || cell.black.type === 'k')) return true;
+      }
+    }
+    return false;
+  }
+
+  /* -------------------------------------------------------------
+   * Applying Moves & Collapses
+   * ----------------------------------------------------------- */
+
+  function addLog(s, text, cls = '') {
+    s.log.unshift({ text, cls });
+    if (s.log.length > 80) s.log.pop();
+  }
+
+  function colorLabel(c) { return c === 'w' ? 'White' : 'Black'; }
+
+  function applyRawMove(s, m, promoType = 'q', recordLog = true) {
+    const b = s.board;
+    const mover = b[m.fr][m.fc];
+    const color = mover.color;
+    s.enPassant = null;
+    s.lastMove = { from: { r: m.fr, c: m.fc }, to: { r: m.tr, c: m.tc } };
+
+    if (m.kind === 'move') {
+      b[m.fr][m.fc] = null;
+      mover.hasMoved = true;
+      if (mover.type === 'p' && (m.tr === 0 || m.tr === 7)) {
+        mover.type = promoType;
+        if (recordLog) addLog(s, `${colorLabel(color)} ${sqName(m.fr, m.fc)}→${sqName(m.tr, m.tc)} (${PIECE_NAMES[promoType]})`);
+      } else {
+        if (recordLog) addLog(s, `${colorLabel(color)} ${PIECE_NAMES[mover.type]} ${sqName(m.fr, m.fc)}→${sqName(m.tr, m.tc)}`);
+      }
+      b[m.tr][m.tc] = mover;
+      if (m.doublePush) {
+        s.enPassant = { r: (m.fr + m.tr) / 2, c: m.fc, pawnR: m.tr, pawnC: m.tc };
+      }
+    } else if (m.kind === 'castle') {
+      b[m.fr][m.fc] = null;
+      mover.hasMoved = true;
+      b[m.tr][m.tc] = mover;
+      const rook = b[m.fr][m.rf];
+      b[m.fr][m.rf] = null;
+      rook.hasMoved = true;
+      b[m.fr][m.rt] = rook;
+      if (recordLog) addLog(s, `${colorLabel(color)} castles ${m.tc === 6 ? 'kingside' : 'queenside'}`);
+    } else if (m.kind === 'battle' || m.kind === 'enpassant') {
+      const target = m.kind === 'enpassant' ? b[m.epR][m.epC] : b[m.tr][m.tc];
+      b[m.fr][m.fc] = null;
+      if (m.kind === 'enpassant') b[m.epR][m.epC] = null;
+      mover.hasMoved = true;
+      const wSide = color === 'w' ? { type: mover.type, hasMoved: mover.hasMoved } : { type: target.type, hasMoved: target.hasMoved };
+      const bSide = color === 'b' ? { type: mover.type, hasMoved: mover.hasMoved } : { type: target.type, hasMoved: target.hasMoved };
+      b[m.tr][m.tc] = {
+        kind: 'battle',
+        white: wSide,
+        black: bSide,
+        initiator: color
+      };
+      if (recordLog) {
+        const epTag = m.kind === 'enpassant' ? ' (e.p.)' : '';
+        addLog(s, `⚔ ${colorLabel(color)} starts superposition on ${sqName(m.tr, m.tc)}${epTag}`, 'battle');
+      }
+      return { battleCreated: { r: m.tr, c: m.tc } };
+    }
+    return {};
+  }
+
+  function applyCollapse(s, r, c, winner, promoType = 'q', recordLog = true, reason = '') {
+    const cell = s.board[r][c];
+    const loser = other(winner);
+    const winData = winner === 'w' ? cell.white : cell.black;
+    const loseData = loser === 'w' ? cell.white : cell.black;
+    let finalType = winData.type;
+    let promoted = false;
+    if (finalType === 'p' && ((winner === 'w' && r === 0) || (winner === 'b' && r === 7))) {
+      finalType = promoType;
+      promoted = true;
+    }
+    s.board[r][c] = {
+      kind: 'piece',
+      color: winner,
+      type: finalType,
+      hasMoved: winData.hasMoved
+    };
+    s.lastMove = { from: { r, c }, to: { r, c } };
+    if (recordLog) {
+      const pTxt = promoted ? ` → promoted to ${PIECE_NAMES[finalType]}` : '';
+      const rTxt = reason ? ` [${reason}]` : '';
+      addLog(
+        s,
+        `✓ ${sqName(r, c)}: ${colorLabel(winner)} ${PIECE_NAMES[winData.type]} defeats ${PIECE_NAMES[loseData.type]}${pTxt}${rTxt}`,
+        'collapse'
+      );
+    }
+    if (loseData.type === 'k') {
+      s.gameOver = {
+        winner,
+        reason: `${colorLabel(winner)} captured the ${colorLabel(loser)} King on ${sqName(r, c)}!`
+      };
+      if (recordLog) addLog(s, `★ ${colorLabel(winner)} wins! ${s.gameOver.reason}`, 'win');
+    }
+  }
+
+  function runThresholdCascades(s, recordFlashes = false) {
+    let guard = 0;
+    while (!s.gameOver && guard++ < 64) {
+      let triggered = false;
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (s.board[r][c]?.kind !== 'battle') continue;
+          const supp = getSupport(s.board, r, c);
+          if (Math.abs(supp.w - supp.b) >= 2) {
+            const winner = supp.w > supp.b ? 'w' : 'b';
+            applyCollapse(s, r, c, winner, 'q', true, `${supp.w}–${supp.b} auto`);
+            if (recordFlashes) flashMap.set(key(r, c), 'collapse');
+            triggered = true;
+            if (s.gameOver) return;
+          }
+        }
+      }
+      if (!triggered) break;
+    }
+  }
+
+  function runAutoStartCascades(s, color, recordFlashes = false) {
+    let guard = 0;
+    while (!s.gameOver && guard++ < 64) {
+      let triggered = false;
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (s.board[r][c]?.kind !== 'battle') continue;
+          if (canCollapse(s.board, r, c, color)) {
+            const supp = getSupport(s.board, r, c);
+            applyCollapse(s, r, c, color, 'q', true, `${supp.w}–${supp.b} start`);
+            if (recordFlashes) flashMap.set(key(r, c), 'collapse');
+            triggered = true;
+            if (s.gameOver) return;
+          }
+        }
+      }
+      if (!triggered) break;
+    }
+  }
+
+  function hasAnyAction(s, color) {
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const cell = s.board[r][c];
+        if (!cell) continue;
+        if (cell.kind === 'piece' && cell.color === color && getPieceMoves(s, r, c).length > 0) return true;
+        if (cell.kind === 'battle' && canCollapse(s.board, r, c, color)) return true;
+      }
+    }
+    return false;
+  }
+
+  function checkWinnerFallback(s) {
+    if (s.gameOver) return;
+    const wAlive = isKingAlive(s.board, 'w');
+    const bAlive = isKingAlive(s.board, 'b');
+    if (!bAlive) {
+      s.gameOver = { winner: 'w', reason: 'White captured the Black King!' };
+      addLog(s, `★ White wins!`, 'win');
+    } else if (!wAlive) {
+      s.gameOver = { winner: 'b', reason: 'Black captured the White King!' };
+      addLog(s, `★ Black wins!`, 'win');
+    }
+  }
+
+  /* -------------------------------------------------------------
+   * Simple Superposition-Aware AI (Black)
+   * ----------------------------------------------------------- */
+
+  function evaluateBoard(s, colorToMoveNext) {
+    if (s.gameOver) {
+      if (s.gameOver.winner === 'b') return 999999;
+      if (s.gameOver.winner === 'w') return -999999;
+      return 0;
+    }
+    let score = 0;
+    const b = s.board;
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const cell = b[r][c];
+        if (!cell) continue;
+        if (cell.kind === 'piece') {
+          let val = PIECE_VALUES[cell.type];
+          // Light positional encouragement
+          if (cell.type === 'p') {
+            val += (cell.color === 'b' ? r : (7 - r)) * 8;
+          } else if (cell.type === 'n' || cell.type === 'b') {
+            const distCenter = Math.abs(3.5 - r) + Math.abs(3.5 - c);
+            val += (7 - distCenter) * 6;
+          }
+          score += cell.color === 'b' ? val : -val;
+        } else {
+          // Battle evaluation based on current support balance
+          const st = getBattleStatus(b, r, c);
+          const wVal = PIECE_VALUES[cell.white.type];
+          const bVal = PIECE_VALUES[cell.black.type];
+          if (st.leader === 'b') {
+            // Black stands to win white's piece and keep black's
+            const factor = colorToMoveNext === 'w' ? 0.52 : 0.72;
+            score += wVal * factor + bVal * 0.25;
+            if (cell.white.type === 'k') score += colorToMoveNext === 'w' ? 350 : 12000;
+            if (cell.black.type === 'k') score -= 450;
+          } else {
+            // White currently leads -> dangerous for Black
+            const factor = colorToMoveNext === 'w' ? 0.92 : 0.65;
+            score -= bVal * factor + wVal * 0.2;
+            if (cell.black.type === 'k') score -= colorToMoveNext === 'w' ? 14000 : 800;
+            if (cell.white.type === 'k') score += 200;
+          }
+        }
+      }
+    }
+    return score;
+  }
+
+  function pickAIMove() {
+    const candidates = [];
+    const b = state.board;
+
+    // 1. Legal collapses (Manual or Threshold mode)
+    if (mode !== 'auto') {
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (b[r][c]?.kind === 'battle' && canCollapse(b, r, c, 'b')) {
+            const sim = cloneState(state);
+            applyCollapse(sim, r, c, 'b', 'q', false);
+            if (mode === 'threshold') runThresholdCascades(sim, false);
+            candidates.push({ action: { type: 'collapse', r, c }, score: evaluateBoard(sim, 'w') + 25 });
+          }
+        }
+      }
+    }
+
+    // 2. Normal & battle-initiation moves
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const cell = b[r][c];
+        if (cell?.kind === 'piece' && cell.color === 'b') {
+          for (const m of getPieceMoves(state, r, c)) {
+            const sim = cloneState(state);
+            applyRawMove(sim, m, 'q', false);
+            if (mode === 'threshold') runThresholdCascades(sim, false);
+            let sc = evaluateBoard(sim, 'w');
+            // Avoid giving White an immediate +0 vs 1 blunder check
+            if (m.kind === 'battle' || m.kind === 'enpassant') {
+              const st = getBattleStatus(sim.board, m.tr, m.tc);
+              if (sim.board[m.tr][m.tc]?.kind === 'battle' && st.leader === 'w') {
+                sc -= PIECE_VALUES[cell.type] * 0.25;
+              }
+            }
+            candidates.push({ action: { type: 'move', move: m }, score: sc });
+          }
+        }
+      }
+    }
+
+    if (candidates.length === 0) return null;
+    candidates.sort((a, z) => z.score - a.score);
+    const best = candidates[0].score;
+    const pool = candidates.filter(c => c.score >= best - 28);
+    return pool[Math.floor(Math.random() * pool.length)].action;
+  }
+
+  function scheduleAIIfNeeded() {
+    if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+    if (!vsAI || state.gameOver || pendingPromo || state.turn !== 'b') return;
+    aiTimer = setTimeout(() => {
+      aiTimer = null;
+      if (!vsAI || state.gameOver || pendingPromo || state.turn !== 'b') return;
+      const choice = pickAIMove();
+      if (!choice) {
+        state.gameOver = { winner: 'draw', reason: 'Stalemate — Black has no legal actions.' };
+        addLog(state, '½–½ Draw (Stalemate).', 'win');
+        render();
+        return;
+      }
+      if (choice.type === 'collapse') {
+        executeCollapse(choice.r, choice.c, 'q');
+      } else {
+        executeMove(choice.move, 'q');
+      }
+    }, 420);
+  }
+
+  /* -------------------------------------------------------------
+   * Turn Execution
+   * ----------------------------------------------------------- */
+
+  function pushSnapshot() {
+    history.push(cloneState(state));
+    if (history.length > 120) history.shift();
+  }
+
+  function clearFlashLater() {
+    if (flashMap.size === 0) return;
+    setTimeout(() => {
+      flashMap.clear();
+      render();
+    }, 580);
+  }
+
+  function finishTurn() {
+    checkWinnerFallback(state);
+    if (!state.gameOver) {
+      state.turn = other(state.turn);
+      if (state.turn === 'w') state.fullMove++;
+      if (mode === 'auto') {
+        runAutoStartCascades(state, state.turn, true);
+      }
+      if (!state.gameOver && !hasAnyAction(state, state.turn)) {
+        state.gameOver = { winner: 'draw', reason: `Stalemate — ${colorLabel(state.turn)} has no legal actions.` };
+        addLog(state, '½–½ Draw (Stalemate).', 'win');
+      }
+    }
+    selected = null;
+    legalMoves = [];
+    pinnedBattle = null;
+    render();
+    clearFlashLater();
+    scheduleAIIfNeeded();
+  }
+
+  function executeMove(m, promoType = null) {
+    const mover = state.board[m.fr][m.fc];
+    const isHumanPromo =
+      mover.type === 'p' &&
+      m.kind === 'move' &&
+      (m.tr === 0 || m.tr === 7) &&
+      promoType === null;
+
+    if (isHumanPromo) {
+      pendingPromo = { action: 'move', move: m, color: mover.color };
+      openPromoModal(mover.color);
+      return;
+    }
+
+    pushSnapshot();
+    flashMap.clear();
+    const res = applyRawMove(state, m, promoType || 'q', true);
+    if (res.battleCreated) {
+      flashMap.set(key(res.battleCreated.r, res.battleCreated.c), 'battle');
+    }
+    if (mode === 'threshold') {
+      runThresholdCascades(state, true);
+    }
+    finishTurn();
+  }
+
+  function executeCollapse(r, c, promoType = null) {
+    const cell = state.board[r][c];
+    const color = state.turn;
+    const winData = color === 'w' ? cell.white : cell.black;
+    const isHumanPromo =
+      winData.type === 'p' &&
+      ((color === 'w' && r === 0) || (color === 'b' && r === 7)) &&
+      promoType === null;
+
+    if (isHumanPromo) {
+      pendingPromo = { action: 'collapse', r, c, color };
+      openPromoModal(color);
+      return;
+    }
+
+    pushSnapshot();
+    flashMap.clear();
+    const supp = getSupport(state.board, r, c);
+    applyCollapse(state, r, c, color, promoType || 'q', true, `${supp.w}–${supp.b}`);
+    flashMap.set(key(r, c), 'collapse');
+    if (mode === 'threshold') {
+      runThresholdCascades(state, true);
+    }
+    finishTurn();
+  }
+
+  function openPromoModal(color) {
+    const overlay = document.getElementById('promo-overlay');
+    const grid = document.getElementById('promo-grid');
+    grid.innerHTML = '';
+    for (const t of ['q', 'r', 'b', 'n']) {
+      const btn = document.createElement('button');
+      btn.className = 'promo-btn';
+      btn.title = PIECE_NAMES[t];
+      btn.innerHTML = pieceSVG(color, t);
+      btn.onclick = () => {
+        overlay.classList.remove('open');
+        const p = pendingPromo;
+        pendingPromo = null;
+        if (p.action === 'move') executeMove(p.move, t);
+        else executeCollapse(p.r, p.c, t);
+      };
+      grid.appendChild(btn);
+    }
+    overlay.classList.add('open');
+  }
+
+  /* -------------------------------------------------------------
+   * Interaction
+   * ----------------------------------------------------------- */
+
+  function onSquareClick(r, c) {
+    if (state.gameOver || pendingPromo) return;
+    if (vsAI && state.turn === 'b') return;
+
+    // 1. Clicking a legal destination for the selected piece
+    const chosen = legalMoves.find(m => m.tr === r && m.tc === c);
+    if (chosen) {
+      executeMove(chosen, null);
+      return;
+    }
+
+    const cell = state.board[r][c];
+
+    // 2. Clicking a contested square
+    if (cell?.kind === 'battle') {
+      if (mode !== 'auto' && canCollapse(state.board, r, c, state.turn)) {
+        executeCollapse(r, c, null);
+        return;
+      }
+      selected = null;
+      legalMoves = [];
+      pinnedBattle = (pinnedBattle && pinnedBattle.r === r && pinnedBattle.c === c) ? null : { r, c };
+      render();
+      return;
+    }
+
+    // 3. Selecting a friendly normal piece
+    if (cell?.kind === 'piece' && cell.color === state.turn) {
+      if (selected && selected.r === r && selected.c === c) {
+        selected = null;
+        legalMoves = [];
+      } else {
+        selected = { r, c };
+        legalMoves = getPieceMoves(state, r, c);
+        pinnedBattle = null;
+      }
+      render();
+      return;
+    }
+
+    selected = null;
+    legalMoves = [];
+    pinnedBattle = null;
+    render();
+  }
+
+  /* -------------------------------------------------------------
+   * Rendering
+   * ----------------------------------------------------------- */
+
+  function displayToBoard(dr, dc) {
+    return flipped ? { r: 7 - dr, c: 7 - dc } : { r: dr, c: dc };
+  }
+
+  function boardToCenter(r, c) {
+    const dr = flipped ? 7 - r : r;
+    const dc = flipped ? 7 - c : c;
+    return { x: dc * 100 + 50, y: dr * 100 + 50 };
+  }
+
+  function activeInspectBattle() {
+    if (hovered && state.board[hovered.r][hovered.c]?.kind === 'battle') return hovered;
+    if (pinnedBattle && state.board[pinnedBattle.r][pinnedBattle.c]?.kind === 'battle') return pinnedBattle;
+    return null;
+  }
+
+  function render() {
+    const boardEl = document.getElementById('board');
+    const overlay = document.getElementById('overlay-svg');
+    boardEl.innerHTML = '';
+
+    const inspBattle = activeInspectBattle();
+    const inspInfo = inspBattle ? getSupport(state.board, inspBattle.r, inspBattle.c) : null;
+    const supWSet = new Set(inspInfo ? inspInfo.wPieces.map(p => key(p.r, p.c)) : []);
+    const supBSet = new Set(inspInfo ? inspInfo.bPieces.map(p => key(p.r, p.c)) : []);
+
+    for (let dr = 0; dr < 8; dr++) {
+      for (let dc = 0; dc < 8; dc++) {
+        const { r, c } = displayToBoard(dr, dc);
+        const sq = document.createElement('div');
+        sq.className = 'sq ' + ((r + c) % 2 === 0 ? 'light' : 'dark');
+        const cell = state.board[r][c];
+        const k = key(r, c);
+
+        if (state.lastMove && ((state.lastMove.from.r === r && state.lastMove.from.c === c) || (state.lastMove.to.r === r && state.lastMove.to.c === c))) {
+          sq.classList.add('last-move');
+        }
+        if (selected && selected.r === r && selected.c === c) {
+          sq.classList.add('selected');
+        }
+        if (showLines && supWSet.has(k)) sq.classList.add('supporter-w');
+        if (showLines && supBSet.has(k)) sq.classList.add('supporter-b');
+        if (pinnedBattle && pinnedBattle.r === r && pinnedBattle.c === c) {
+          sq.classList.add('battle-pinned');
+        }
+        if (
+          !state.gameOver &&
+          !(vsAI && state.turn === 'b') &&
+          cell?.kind === 'battle' &&
+          mode !== 'auto' &&
+          canCollapse(state.board, r, c, state.turn)
+        ) {
+          sq.classList.add('winnable');
+        }
+        if (flashMap.has(k)) {
+          sq.classList.add(flashMap.get(k) === 'collapse' ? 'flash-collapse' : 'flash-battle');
+        }
+
+        // Rank & File labels on edges
+        if (dc === 0) {
+          const rl = document.createElement('span');
+          rl.className = 'coord-rank';
+          rl.textContent = 8 - r;
+          sq.appendChild(rl);
+        }
+        if (dr === 7) {
+          const fl = document.createElement('span');
+          fl.className = 'coord-file';
+          fl.textContent = FILES[c];
+          sq.appendChild(fl);
+        }
+
+        // Contents
+        if (cell?.kind === 'piece') {
+          sq.insertAdjacentHTML('beforeend', pieceSVG(cell.color, cell.type));
+        } else if (cell?.kind === 'battle') {
+          sq.insertAdjacentHTML('beforeend', battleSVG());
+          if (showPips) {
+            const supp = getSupport(state.board, r, c);
+            const pips = document.createElement('div');
+            pips.className = 'support-pips';
+            pips.innerHTML =
+              `<span class="pip pip-w ${supp.w > supp.b ? 'pip-lead' : ''}">${supp.w}</span>` +
+              `<span class="pip pip-b ${supp.b > supp.w ? 'pip-lead' : ''}">${supp.b}</span>`;
+            sq.appendChild(pips);
+          }
+        }
+
+        // Legal Move Hints
+        const mv = legalMoves.find(m => m.tr === r && m.tc === c);
+        if (mv) {
+          if (mv.kind === 'battle' || mv.kind === 'enpassant') {
+            sq.insertAdjacentHTML('beforeend', '<div class="capture-ring"></div>');
+          } else {
+            sq.insertAdjacentHTML('beforeend', '<div class="move-dot"></div>');
+            if (doesMoveAddSupport(state, mv)) {
+              sq.insertAdjacentHTML('beforeend', '<div class="support-gain-tag" title="Adds support to a battle">+</div>');
+            }
+          }
+        }
+
+        sq.addEventListener('click', () => onSquareClick(r, c));
+        sq.addEventListener('mouseenter', () => {
+          hovered = { r, c };
+          updateOverlayAndInspector();
+        });
+        sq.addEventListener('mouseleave', () => {
+          if (hovered && hovered.r === r && hovered.c === c) {
+            hovered = null;
+            updateOverlayAndInspector();
+          }
+        });
+
+        boardEl.appendChild(sq);
+      }
+    }
+
+    // Status Banner
+    const dot = document.getElementById('turn-dot');
+    const turnTxt = document.getElementById('turn-text');
+    const chip = document.getElementById('alert-chip');
+
+    dot.className = 'turn-dot ' + (state.gameOver && state.gameOver.winner !== 'draw' ? state.gameOver.winner : state.turn);
+    if (state.gameOver) {
+      turnTxt.textContent = state.gameOver.winner === 'draw' ? 'Draw' : `${colorLabel(state.gameOver.winner)} wins!`;
+      chip.textContent = state.gameOver.winner === 'draw' ? 'Stalemate' : 'Game Over';
+      chip.className = 'alert-chip show win';
+    } else {
+      const aiSuffix = vsAI && state.turn === 'b' ? ' (thinking…)' : '';
+      turnTxt.textContent = `${colorLabel(state.turn)} to move${aiSuffix}`;
+      if (isAnyKingInBattle(state.board)) {
+        chip.textContent = '⚠ King in battle';
+        chip.className = 'alert-chip show';
+      } else {
+        chip.className = 'alert-chip';
+      }
+    }
+
+    // Undo button & log
+    document.getElementById('btn-undo').disabled = history.length === 0;
+    document.getElementById('rule-hint').textContent = RULE_HINTS[mode];
+
+    const logBox = document.getElementById('log-box');
+    logBox.innerHTML = state.log.map(e => `<div class="log-entry ${e.cls}">${e.text}</div>`).join('');
+
+    updateOverlayAndInspector();
+  }
+
+  // Separate lightweight updater so hovering doesn't rebuild the entire board DOM
+  function updateOverlayAndInspector() {
+    const overlay = document.getElementById('overlay-svg');
+    const titleEl = document.getElementById('insp-title-text');
+    const badgeEl = document.getElementById('insp-badge');
+    const bodyEl = document.getElementById('insp-body');
+
+    // Reset supporter outlines to match current hovered/pinned battle
+    document.querySelectorAll('.sq.supporter-w, .sq.supporter-b').forEach(el => {
+      el.classList.remove('supporter-w', 'supporter-b');
+    });
+
+    const bPos = activeInspectBattle();
+    overlay.innerHTML = '';
+
+    if (bPos) {
+      const cell = state.board[bPos.r][bPos.c];
+      const st = getBattleStatus(state.board, bPos.r, bPos.c);
+      const { supp } = st;
+      const total = supp.w + supp.b;
+      const wPct = total === 0 ? 50 : Math.round((supp.w / total) * 100);
+      const bPct = 100 - wPct;
+      const eligible = !state.gameOver && !(vsAI && state.turn === 'b') && mode !== 'auto' && canCollapse(state.board, bPos.r, bPos.c, state.turn);
+
+      if (showLines) {
+        const dest = boardToCenter(bPos.r, bPos.c);
+        const sqEls = document.getElementById('board').children;
+        let svgParts = '';
+
+        const markSq = (r, c, cls) => {
+          const dr = flipped ? 7 - r : r;
+          const dc = flipped ? 7 - c : c;
+          const el = sqEls[dr * 8 + dc];
+          if (el) el.classList.add(cls);
+        };
+
+        for (const p of supp.wPieces) {
+          const src = boardToCenter(p.r, p.c);
+          markSq(p.r, p.c, 'supporter-w');
+          svgParts += `<line x1="${src.x}" y1="${src.y}" x2="${dest.x}" y2="${dest.y}" stroke="rgba(15,23,42,0.5)" stroke-width="9" stroke-linecap="round" stroke-dasharray="14 10"/>`;
+          svgParts += `<line x1="${src.x}" y1="${src.y}" x2="${dest.x}" y2="${dest.y}" stroke="rgba(56,189,248,0.95)" stroke-width="5" stroke-linecap="round" stroke-dasharray="14 10"/>`;
+        }
+        for (const p of supp.bPieces) {
+          const src = boardToCenter(p.r, p.c);
+          markSq(p.r, p.c, 'supporter-b');
+          svgParts += `<line x1="${src.x}" y1="${src.y}" x2="${dest.x}" y2="${dest.y}" stroke="rgba(15,23,42,0.5)" stroke-width="9" stroke-linecap="round" stroke-dasharray="14 10"/>`;
+          svgParts += `<line x1="${src.x}" y1="${src.y}" x2="${dest.x}" y2="${dest.y}" stroke="rgba(251,146,60,0.95)" stroke-width="5" stroke-linecap="round" stroke-dasharray="14 10"/>`;
+        }
+        overlay.innerHTML = svgParts;
+      }
+
+      titleEl.textContent = `Superposition · ${sqName(bPos.r, bPos.c)}`;
+      badgeEl.textContent = `Initiated: ${colorLabel(cell.initiator)}`;
+
+      let outcomeLine = '';
+      if (supp.w === 0 && supp.b === 0) {
+        outcomeLine = `No external support — tie breaks to <strong>${colorLabel(cell.initiator)}</strong> (initiator).`;
+      } else if (supp.w === supp.b) {
+        outcomeLine = `Deadlocked at <strong>${supp.w}–${supp.b}</strong>. Add support or lock down an enemy supporter.`;
+      } else {
+        const leadColor = supp.w > supp.b ? 'White' : 'Black';
+        outcomeLine = `<strong>${leadColor}</strong> leads <strong>${supp.w}–${supp.b}</strong>.`;
+      }
+
+      bodyEl.innerHTML = `
+        <div class="score-bar">
+          <span>W ${supp.w}</span>
+          <div class="tug">
+            <div class="tug-w" style="width:${wPct}%"></div>
+            <div class="tug-b" style="width:${bPct}%"></div>
+          </div>
+          <span>${supp.b} B</span>
+        </div>
+        <div style="margin-top:5px">${outcomeLine}</div>
+      `;
+
+      if (eligible) {
+        const btn = document.createElement('button');
+        btn.className = 'collapse-btn';
+        btn.textContent = `Collapse ${sqName(bPos.r, bPos.c)} as ${colorLabel(state.turn)}'s turn`;
+        btn.onclick = () => executeCollapse(bPos.r, bPos.c, null);
+        bodyEl.appendChild(btn);
+      }
+      return;
+    }
+
+    // Count active battles globally for idle summary
+    let battleCount = 0;
+    let myWinnable = 0;
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        if (state.board[r][c]?.kind === 'battle') {
+          battleCount++;
+          if (canCollapse(state.board, r, c, state.turn)) myWinnable++;
+        }
+      }
+    }
+
+    titleEl.textContent = 'Inspector';
+    badgeEl.textContent = battleCount ? `${battleCount} active` : 'No battles';
+    if (state.gameOver) {
+      bodyEl.innerHTML = `<strong>${state.gameOver.reason}</strong>`;
+    } else if (battleCount === 0) {
+      bodyEl.textContent = 'Move onto an enemy piece to spark a contested superposition square.';
+    } else if (mode !== 'auto' && myWinnable > 0 && !(vsAI && state.turn === 'b')) {
+      bodyEl.innerHTML = `You have <strong>${myWinnable}</strong> winnable battle${myWinnable > 1 ? 's' : ''} (glowing green). Click to collapse or keep maneuvering.`;
+    } else {
+      bodyEl.textContent = 'Hover or click a 50/50 square to trace its supporting pieces.';
+    }
+  }
+
+  /* -------------------------------------------------------------
+   * UI Wiring
+   * ----------------------------------------------------------- */
+
+  function resetGame() {
+    if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+    document.getElementById('promo-overlay').classList.remove('open');
+    pendingPromo = null;
+    state = createInitialState();
+    history = [];
+    selected = null;
+    legalMoves = [];
+    hovered = null;
+    pinnedBattle = null;
+    flashMap.clear();
+    render();
+  }
+
+  document.getElementById('mode-seg').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-mode]');
+    if (!btn) return;
+    document.querySelectorAll('#mode-seg button').forEach(b => b.classList.toggle('active', b === btn));
+    mode = btn.dataset.mode;
+    if (mode === 'threshold' && !state.gameOver) {
+      runThresholdCascades(state, true);
+      checkWinnerFallback(state);
+      clearFlashLater();
+    }
+    render();
+  });
+
+  document.getElementById('opp-seg').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-opp]');
+    if (!btn) return;
+    document.querySelectorAll('#opp-seg button').forEach(b => b.classList.toggle('active', b === btn));
+    vsAI = btn.dataset.opp === 'ai';
+    if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+    render();
+    scheduleAIIfNeeded();
+  });
+
+  document.getElementById('opt-lines').addEventListener('change', e => {
+    showLines = e.target.checked;
+    updateOverlayAndInspector();
+  });
+
+  document.getElementById('opt-pips').addEventListener('change', e => {
+    showPips = e.target.checked;
+    render();
+  });
+
+  document.getElementById('btn-flip').addEventListener('click', () => {
+    flipped = !flipped;
+    render();
+  });
+
+  document.getElementById('btn-undo').addEventListener('click', () => {
+    if (history.length === 0) return;
+    if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+    document.getElementById('promo-overlay').classList.remove('open');
+    pendingPromo = null;
+    if (vsAI && state.turn === 'w' && history.length >= 2) {
+      history.pop();
+      state = history.pop();
+    } else {
+      state = history.pop();
+    }
+    selected = null;
+    legalMoves = [];
+    pinnedBattle = null;
+    flashMap.clear();
+    render();
+  });
+
+  document.getElementById('btn-reset').addEventListener('click', resetGame);
+
+  resetGame();
+})();
+</script>
+</body>
+</html>
+```
+
+### What's Included
+- **Exact 50/50 Contested Icon:** Every battle turns into a balanced half-black, half-white Yin-Yang disc (with a neutral outer rim so both halves pop on light and dark squares). The hidden piece types are only revealed in the square and battle log once the superposition collapses.
+- **Support Sightlines & Pips:** Hover (or click) any contested square to draw dashed support lines straight from every supporting White piece (blue) and Black piece (orange). When you select a piece to move, legal empty squares that would add support to an active battle get a subtle `+` badge.
+- **All 3 Collapse Rules Live:** Switch seamlessly between **Manual**, **Auto Start**, and **+2 Instant** (including chain-reaction cascades when a winning piece wakes up and supports another battle).
+- **Solo or Local Play:** Test against a superposition-aware **AI (Black)** or play **2 Players** with Undo, Flip Board, Promotion modal, Castling, and En Passant.
